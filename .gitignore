@@ -6,6 +6,8 @@ client/dist/
 
 # Environment files
 server/.env
+.env
+python/.env
 
 # Uploads
 server/uploads/
@@ -20,3 +22,23 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Python virtual environment
+python/venv/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Python processed output (auto-generated at runtime)
+python/processed_output/*.csv
+
+# Python egg / dist
+*.egg-info/
+dist/
+build/
