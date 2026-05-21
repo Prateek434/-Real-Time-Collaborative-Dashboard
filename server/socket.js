@@ -25,30 +25,41 @@ const initSocket = (server) => {
     },
   });
 
+const getHandshakeToken = (socket) => {
+  const authToken = socket.handshake.auth?.token;
+  if (authToken) return authToken;
+
+  const authHeader = socket.handshake.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    return authHeader.slice('Bearer '.length);
+  }
+
+  const cookies = socket.handshake.headers.cookie;
+  if (!cookies) return null;
+
+  const parsedCookies = cookie.parse(cookies);
+  return parsedCookies.accessToken || null;
+};
+
 io.use((socket, next) => {
-    try {
-      const cookies = socket.handshake.headers.cookie;
-      if (!cookies) return next(new Error('Authentication error: No cookies'));
+  try {
+    const token = getHandshakeToken(socket);
+    if (!token) return next(new Error('Authentication error: No token'));
 
-      const parsedCookies = cookie.parse(cookies);
-      const token = parsedCookies.accessToken;
-      
-      if (!token) return next(new Error('Authentication error: No token'));
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret_key_123');
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret_key_123');
+    socket.user = {
+      id: decoded.id,
+      email: decoded.email,
+      color: stringToColor(decoded.id),
+    };
 
-      socket.user = {
-        id: decoded.id,
-        email: decoded.email,
-        color: stringToColor(decoded.id),
-      };
-      
-      next();
-    } catch (err) {
-      console.error('Socket auth error:', err.message);
-      next(new Error('Authentication error: Invalid token'));
-    }
-  });
+    next();
+  } catch (err) {
+    console.error('Socket auth error:', err.message);
+    next(new Error('Authentication error: Invalid token'));
+  }
+});
 
 io.on('connection', (socket) => {
 

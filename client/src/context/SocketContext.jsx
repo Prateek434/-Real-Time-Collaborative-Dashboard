@@ -17,10 +17,14 @@ export function SocketProvider({ children }) {
   useEffect(() => {
 
     if (!loading && user) {
-      const newSocket = io('http://localhost:5001', {
+      const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+      const token = localStorage.getItem('accessToken');
+
+      const newSocket = io(socketUrl, {
         withCredentials: true,
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
+        auth: { token },
       });
 
       newSocket.on('connect', () => {

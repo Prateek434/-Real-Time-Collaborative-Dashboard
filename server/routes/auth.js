@@ -24,12 +24,16 @@ function generateRefreshToken(user) {
   );
 }
 
-const refreshCookieOptions = {
-  httpOnly: true,
-  secure: false,
-  sameSite: 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  path: '/',
+const buildRefreshCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  };
 };
 
 router.post('/signup', async (req, res) => {
@@ -68,7 +72,7 @@ const saltRounds = 12;
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
 
-    res.cookie('refreshToken', refreshToken, refreshCookieOptions);
+    res.cookie('refreshToken', refreshToken, buildRefreshCookieOptions());
 
     res.status(201).json({
       message: 'Account created successfully!',
@@ -113,7 +117,7 @@ router.post('/login', async (req, res) => {
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
 
-    res.cookie('refreshToken', refreshToken, refreshCookieOptions);
+    res.cookie('refreshToken', refreshToken, buildRefreshCookieOptions());
 
     res.json({
       message: 'Login successful!',
@@ -154,7 +158,7 @@ router.post('/refresh', async (req, res) => {
     const accessToken = generateAccessToken(user);
 
     const newRefreshToken = generateRefreshToken(user);
-    res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);
+    res.cookie('refreshToken', newRefreshToken, buildRefreshCookieOptions());
 
     res.json({
       user: {
@@ -189,7 +193,7 @@ router.get('/me', authenticateToken, async (req, res) => {
 });
 
 router.post('/logout', (req, res) => {
-  res.clearCookie('refreshToken', { path: '/' });
+  res.clearCookie('refreshToken', buildRefreshCookieOptions());
   res.json({ message: 'Logged out successfully.' });
 });
 
